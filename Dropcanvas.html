@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Drag & Drop - Vanilla CSS/JS</title>
+    <style>
+        /* Modern Design System using CSS Custom Properties */
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #151c2c;
+            --bg-inner: #0d121f;
+            --border-color: #242f47;
+            --border-hover: #4f46e5;
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            --success: #10b981;
+            --error: #f43f5e;
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            --font-stack: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --border-radius: 12px;
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-stack);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            border-b: 1px solid var(--border-color);
+            background-color: rgba(21, 28, 44, 0.8);
+            backdrop-filter: blur(8px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            background-color: var(--primary);
+            padding: 8px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .brand-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: white;
+            stroke-width: 2;
+        }
+
+        .brand-text h1 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc, #6366f1, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-text p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--success);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.6; }
+        }
+
+        main {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 32px 24px;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 32px;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .workspace-left {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .panel-subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .dropzone-container {
+            position: relative;
+            min-height: 350px;
+            border-2px: 2px dashed var(--border-color);
+            border: 2px dashed var(--border-color);
+            border-radius: var(--border-radius);
+            background-color: var(--bg-inner);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            cursor: pointer;
+            transition: var(--transition);
+            overflow: hidden;
+        }
+
+        /* Active highlight states when dragging file over */
+        .dropzone-container.dragover {
+            border-color: var(--border-hover);
+            background-color: rgba(99, 102, 241, 0.05);
+            box-shadow: inset 0 0 20px rgba(99, 102, 241, 0.1);
+        }
+
+        .dropzone-container.dragover .drop-icon-wrapper {
+            transform: scale(1.1);
+            border-color: var(--primary);
+            background-color: rgba(99, 102, 241, 0.2);
+        }
+
+        .drop-input-fallback {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .drop-prompt {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .drop-icon-wrapper {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .drop-icon-wrapper svg {
+            width: 32px;
+            height: 32px;
+            stroke: var(--text-muted);
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .dropzone-container:hover .drop-icon-wrapper svg {
+            stroke: var(--primary);
+        }
+
+        .drop-message {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .drop-message span {
+            color: var(--primary);
+        }
+
+        .drop-subtext {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .badge-active {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 100px;
+            font-size: 0.65rem;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .badge-active-dot {
+            width: 5px;
+            height: 5px;
+            background-color: var(--primary);
+            border-radius: 50%;
+        }
+
+        .progress-box {
+            margin-top: 16px;
+            background-color: var(--bg-inner);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 16px;
+            display: none;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .progress-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(99, 102, 241, 0.2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-value {
+            color: var(--primary);
+            font-family: monospace;
+        }
+
+        .progress-bar-track {
+            height: 6px;
+            background-color: var(--bg-main);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary);
+            border-radius: 10px;
+            transition: width 0.1s ease-out;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .clear-btn {
+            background-color: rgba(244, 63, 94, 0.05);
+            border: 1px solid rgba(244, 63, 94, 0.15);
+            color: var(--error);
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .clear-btn:hover {
+            background-color: rgba(244, 63, 94, 0.15);
+            border-color: rgba(244, 63, 94, 0.3);
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 12px;
+        }
+
+        .history-empty {
+            grid-column: 1 / -1;
+            padding: 24px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--border-radius);
+            background-color: var(--bg-inner);
+        }
+
+        .history-card {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            background-color: var(--bg-inner);
+            transition: var(--transition);
+        }
+
+        .history-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .history-card img {
+            width: 100%;
+            height: 100%;
+            object-cover: cover;
+            object-fit: cover;
+        }
+
+        .history-card-overlay {
+            position: absolute;
+            inset: 0;
+            background-color: rgba(13, 18, 31, 0.8);
+            opacity: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+        }
+
+        .history-card:hover .history-card-overlay {
+            opacity: 1;
+        }
+
+        .history-action-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 4px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .history-action-btn.delete {
+            background-color: var(--error);
+        }
+
+        .history-action-btn svg {
+            width: 14px;
+            height: 14px;
+            stroke: white;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .workspace-right {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .preview-viewport {
+            width: 100%;
+            aspect-ratio: 1;
+            background-color: var(--bg-inner);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            user-select: none;
+            transition: transform 0.2s cubic-bezier(0.1, 0.8, 0.3, 1);
+            display: none;
+        }
+
+        .preview-placeholder {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .preview-placeholder svg {
+            width: 36px;
+            height: 36px;
+            stroke: var(--text-muted);
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .preview-placeholder p {
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .preview-placeholder span {
+            font-size: 0.7rem;
+            color: #475569;
+        }
+
+        .viewport-actions {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(21, 28, 44, 0.95);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--transition);
+            z-index: 5;
+        }
+
+        .viewport-actions.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .control-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            padding: 6px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .control-btn:hover {
+            background-color: var(--border-color);
+            color: var(--primary);
+        }
+
+        .control-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        /* Metadata lists styling */
+        .metadata-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .meta-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--primary);
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .meta-card {
+            background-color: var(--bg-inner);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .meta-card.span-2 {
+            grid-column: span 2;
+        }
+
+        .meta-card-title {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        .meta-card-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .upload-trigger-btn {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--border-color);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: not-allowed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition);
+            margin-top: 12px;
+        }
+
+        .upload-trigger-btn.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+        }
+
+        .upload-trigger-btn.active:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .upload-trigger-btn.active:active {
+            transform: translateY(1px);
+        }
+
+        .upload-trigger-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        .toast {
+            background-color: var(--bg-card);
+            border-left: 4px solid var(--primary);
+            border-top: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 14px 18px;
+            min-width: 280px;
+            max-width: 360px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            pointer-events: auto;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+
+        .toast-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .toast-info {
+            border-left-color: var(--primary);
+        }
+        .toast-info .toast-icon svg { stroke: var(--primary); }
+
+        .toast-success {
+            border-left-color: var(--success);
+        }
+        .toast-success .toast-icon svg { stroke: var(--success); }
+
+        .toast-error {
+            border-left-color: var(--error);
+        }
+        .toast-error .toast-icon svg { stroke: var(--error); }
+
+        .toast-body {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .toast-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .toast-msg {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid var(--border-color);
+            background-color: var(--bg-inner);
+            padding: 20px 24px;
+        }
+
+        .footer-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 16px;
+        }
+
+        .footer-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .footer-links a:hover {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Workspace section -->
+    <header>
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>DropCanvas Vanilla</h1>
+                    <p>Native HTML5 Drag & Drop Workspace</p>
+                </div>
+            </div>
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                Sandbox Sandbox Ready
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Left Side Actions/Canvas Interface -->
+        <div class="workspace-left">
+            <div class="panel">
+                <h2 class="panel-title">Active Target Portal</h2>
+                <p class="panel-subtitle">Drop files anywhere inside the active workspace area or search files.</p>
+                
+                <!-- Native Dropzone Area -->
+                <div class="dropzone-container" id="dropzone">
+                    <input type="file" class="drop-input-fallback" id="file-picker" accept="image/*" />
+                    
+                    <div class="drop-prompt" id="drop-prompt">
+                        <div class="drop-icon-wrapper">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="drop-message"><span>Drag & drop your file</span> or click to browse</p>
+                            <p class="drop-subtext">Supports PNG, JPG, WEBP, GIF (Max 10MB)</p>
+                        </div>
+                        <div class="badge-active">
+                            <span class="badge-active-dot"></span>
+                            HTML5 API Active
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation progress panel -->
+                <div class="progress-box" id="progress-container">
+                    <div class="progress-header">
+                        <span class="progress-label">
+                            <span class="spinner"></span>
+                            Uploading payload...
+                        </span>
+                        <span class="progress-value" id="progress-text">0%</span>
+                    </div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="progress-bar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Library/Session History Pane -->
+            <div class="panel">
+                <div class="history-header">
+                    <div>
+                        <h3 class="panel-title" style="font-size: 0.95rem;">Session Cache Library</h3>
+                        <p class="panel-subtitle" style="margin-bottom: 0; font-size: 0.75rem;">Instant recall for active workspace records</p>
+                    </div>
+                    <button class="clear-btn" id="clear-history">Flush Cache</button>
+                </div>
+                <div class="history-grid" id="history-grid">
+                    <div class="history-empty" id="history-empty">
+                        No previous image records detected in current session.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side Panel metadata & Viewports -->
+        <div class="workspace-right">
+            <div class="panel" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                    <h2 class="panel-title">Inspection Panel</h2>
+                    <p class="panel-subtitle">Real-time graphic data renderer outputs.</p>
+
+                    <!-- Preview Frame with control anchors -->
+                    <div class="preview-viewport">
+                        <img id="preview" class="preview-image" alt="Workspace Source" />
+                        
+                        <div class="preview-placeholder" id="preview-placeholder">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+                                <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                            <div>
+                                <p>Awaiting Workspace Item</p>
+                                <span>Input records will map here</span>
+                            </div>
+                        </div>
+
+                        <!-- Zoom & Rotate Controls -->
+                        <div class="viewport-actions" id="viewport-actions">
+                            <button class="control-btn" id="btn-zoom-in" title="Zoom In">
+                                <svg viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                            </button>
+                            <button class="control-btn" id="btn-zoom-out" title="Zoom Out">
+                                <svg viewBox="0 0 24 24"><path d="M20 12H4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                            </button>
+                            <button class="control-btn" id="btn-rotate" title="Rotate 90°">
+                                <svg viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                            </button>
+                            <button class="control-btn" id="btn-reset" title="Reset Viewport">
+                                <svg viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Metadata details grid -->
+                    <div class="metadata-section">
+                        <div class="meta-label">System Metadata</div>
+                        <div class="meta-grid">
+                            <div class="meta-card span-2">
+                                <div class="meta-card-title">File Name</div>
+                                <div class="meta-card-value" id="meta-name">-</div>
+                            </div>
+                            <div class="meta-card">
+                                <div class="meta-card-title">Resolution</div>
+                                <div class="meta-card-value" id="meta-res">-</div>
+                            </div>
+                            <div class="meta-card">
+                                <div class="meta-card-title">File Size</div>
+                                <div class="meta-card-value" id="meta-size">-</div>
+                            </div>
+                            <div class="meta-card span-2">
+                                <div class="meta-card-title">Mime Type</div>
+                                <div class="meta-card-value" id="meta-type">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="upload-trigger-btn" id="btn-upload">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                    Simulate Server Post
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Floating Toasts -->
+    <div id="toast-container"></div>
+
+    <!-- Footer System references -->
+    <footer>
+        <div class="footer-container">
+            <p>&copy; 2026 Sandbox Tools. Built with standard HTML5 Drag/Drop protocols.</p>
+            <div class="footer-links">
+                <a href="#">Security Protocol</a>
+                <a href="#">API Documentation</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // DOM Nodes
+        const dropzone = document.getElementById('dropzone');
+        const filePicker = document.getElementById('file-picker');
+        const preview = document.getElementById('preview');
+        const previewPlaceholder = document.getElementById('preview-placeholder');
+        const viewportActions = document.getElementById('viewport-actions');
+
+        const metaName = document.getElementById('meta-name');
+        const metaRes = document.getElementById('meta-res');
+        const metaSize = document.getElementById('meta-size');
+        const metaType = document.getElementById('meta-type');
+
+        const btnUpload = document.getElementById('btn-upload');
+        const progressContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+
+        const historyGrid = document.getElementById('history-grid');
+        const historyEmpty = document.getElementById('history-empty');
+        const clearHistory = document.getElementById('clear-history');
+
+        // Layout Viewport State Values
+        let currentScale = 1;
+        let currentRotation = 0;
+        let activeFile = null;
+        let imageCache = [];
+
+        // Drag Over listener highlights elements
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.add('dragover');
+            }, false);
+        });
+
+        // Drag Leave removes highlighted classes
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropzone.classList.remove('dragover');
+            }, false);
+        });
+
+        // Drop event fires payload loader
+        dropzone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                processFile(files[0]);
+            }
+        });
+
+        // Alternative File selector click fallback
+        filePicker.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files.length > 0) {
+                processFile(files[0]);
+            }
+        });
+
+        function processFile(file) {
+            // Mime-Type Checks
+            if (!file.type.startsWith('image/')) {
+                showToast('Format Rejected', 'Please select a valid image file (PNG, JPG, WebP, GIF).', 'error');
+                return;
+            }
+
+            // Size constraint limits (e.g. 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('File Too Large', 'Maximum file capacity allowed is 10 Megabytes.', 'error');
+                return;
+            }
+
+            activeFile = file;
+
+            // Generate Local FileReader URL
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                updateInspector(dataUrl, file);
+                addToCache(dataUrl, file.name);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Display current active item details
+        function updateInspector(dataUrl, file) {
+            // Memory check to find resolution
+            const tempImg = new Image();
+            tempImg.onload = function() {
+                metaRes.textContent = `${this.width} x ${this.height} px`;
+                metaSize.textContent = formatBytes(file.size);
+                metaType.textContent = file.type;
+                metaName.textContent = file.name;
+
+                // Viewport adjustments
+                preview.src = dataUrl;
+                preview.style.display = 'block';
+                previewPlaceholder.style.display = 'none';
+                viewportActions.classList.add('active');
+
+                // Activate simulation triggers
+                btnUpload.classList.add('active');
+
+                // Standard resets
+                resetViewportModifiers();
+                showToast('Payload Loaded', `Successfully targeted "${file.name}"`, 'success');
+            };
+            tempImg.src = dataUrl;
+        }
+
+        // Transform adjustments (Scale & Rotation)
+        function applyTransforms() {
+            preview.style.transform = `scale(${currentScale}) rotate(${currentRotation}deg)`;
+        }
+
+        // Control triggers
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+            currentScale = Math.min(3, currentScale + 0.2);
+            applyTransforms();
+        });
+
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+            currentScale = Math.max(0.4, currentScale - 0.2);
+            applyTransforms();
+        });
+
+        document.getElementById('btn-rotate').addEventListener('click', () => {
+            currentRotation = (currentRotation + 90) % 360;
+            applyTransforms();
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', () => {
+            // Flush inspection details
+            preview.src = "";
+            preview.style.display = 'none';
+            previewPlaceholder.style.display = 'flex';
+            viewportActions.classList.remove('active');
+
+            metaRes.textContent = "-";
+            metaSize.textContent = "-";
+            metaType.textContent = "-";
+            metaName.textContent = "-";
+
+            btnUpload.classList.remove('active');
+            activeFile = null;
+            resetViewportModifiers();
+            showToast('Inspector Reset', 'Active workspace items successfully detached.', 'info');
+        });
+
+        function resetViewportModifiers() {
+            currentScale = 1;
+            currentRotation = 0;
+            applyTransforms();
+        }
+
+        function addToCache(dataUrl, fileName) {
+            historyEmpty.style.display = 'none';
+
+            const cacheItem = {
+                id: Date.now(),
+                url: dataUrl,
+                name: fileName
+            };
+            imageCache.push(cacheItem);
+
+            const card = document.createElement('div');
+            card.className = 'history-card';
+            card.dataset.id = cacheItem.id;
+
+            card.innerHTML = `
+                <img src="${dataUrl}" alt="Cached Thumbnail">
+                <div class="history-card-overlay">
+                    <button class="history-action-btn select-btn" title="View details">
+                        <svg viewBox="0 0 24 24"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"></path><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </button>
+                    <button class="history-action-btn delete delete-btn" title="Remove Item">
+                        <svg viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                    </button>
+                </div>
+            `;
+
+            // Recall card handlers
+            card.querySelector('.select-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                // Mock synthetic file values
+                const fileProxy = {
+                    name: cacheItem.name,
+                    size: Math.floor(dataUrl.length * 0.75),
+                    type: dataUrl.substring(dataUrl.indexOf(':') + 1, dataUrl.indexOf(';'))
+                };
+                updateInspector(dataUrl, fileProxy);
+            });
+
+            // Single card deletion handler
+            card.querySelector('.delete-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                card.remove();
+                imageCache = imageCache.filter(item => item.id !== cacheItem.id);
+                if (imageCache.length === 0) {
+                    historyEmpty.style.display = 'block';
+                }
+            });
+
+            historyGrid.appendChild(card);
+        }
+
+        // Flush Cache Button
+        clearHistory.addEventListener('click', () => {
+            const cards = historyGrid.querySelectorAll('.history-card');
+            cards.forEach(c => c.remove());
+            imageCache = [];
+            historyEmpty.style.display = 'block';
+            showToast('Cache Flushed', 'Recall library has been completely cleaned.', 'info');
+        });
+
+        btnUpload.addEventListener('click', () => {
+            if (!activeFile || !btnUpload.classList.contains('active')) return;
+
+            btnUpload.classList.remove('active');
+            progressContainer.style.display = 'block';
+            progressBar.style.width = '0%';
+            progressText.textContent = '0%';
+
+            let currentProgress = 0;
+            const uploadSimulation = setInterval(() => {
+                currentProgress += Math.floor(Math.random() * 15) + 6;
+                if (currentProgress >= 100) {
+                    currentProgress = 100;
+                    clearInterval(uploadSimulation);
+
+                    setTimeout(() => {
+                        progressContainer.style.display = 'none';
+                        btnUpload.classList.add('active');
+                        showToast('Simulation Succeeded', 'Mock backend sandbox verified files successfully.', 'success');
+                    }, 500);
+                }
+                progressBar.style.width = `${currentProgress}%`;
+                progressText.textContent = `${currentProgress}%`;
+            }, 120);
+        });
+
+        function showToast(title, message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+
+            let iconSvg = '';
+            if (type === 'success') {
+                iconSvg = `<svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+            } else if (type === 'error') {
+                iconSvg = `<svg viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+            } else {
+                iconSvg = `<svg viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+            }
+
+            toast.innerHTML = `
+                <div class="toast-icon">${iconSvg}</div>
+                <div class="toast-body">
+                    <span class="toast-title">${title}</span>
+                    <span class="toast-msg">${message}</span>
+                </div>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 4000);
+        }
+
+        // Helper: Format bytes cleanly
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(1024));
+            return parseFloat((bytes / Math.pow(1024, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+    </script>
+</body>
+</html>

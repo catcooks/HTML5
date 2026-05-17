@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="./style.css">
+  <title>Document</title>
+</head>
+
+<body>
+  <section>
+    <h1>Loading animation</h1>
+    <input type="checkbox" id="theme" class="theme">
+    <label for="theme" class="switch-label"></label>
+    <div class="card-container">
+      <div class="card">
+        <svg class="loading-svg" viewBox="0 0 50 50">
+          <circle class="loading-circle" cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
+        </svg>
+      </div>
+      <div class="card">
+        <div class="spinner">
+        </div>
+      </div>
+  </section>
+  <section>
+    <h1>Drag & Drop</h1>
+    <p>Drag & Drop an image, or click to browse</p>
+    <div class="card-container">
+      <!-- CARD 1 -->
+      <div class="card">
+        <div class="drag-drop"> <!-- Removed ID -->
+          <input type="file" accept="image/*" class="file-picker drag-drop-input" /> <!-- Changed ID to Class -->
+          <div class="drop-content">
+            <span
+              style="font-size: xx-large; border: 0.2rem dashed #c8c8c8; padding: 0.5rem 1rem; border-radius: 100%;">+</span>
+          </div>
+          <div class="preview-container"></div> <!-- Removed ID -->
+        </div>
+      </div>
+
+      <!-- CARD 2 -->
+      <div class="card">
+        <div class="drag-drop"> <!-- Removed ID -->
+          <input type="file" accept="image/*" class="file-picker drag-drop-input" /> <!-- Changed ID to Class -->
+          <div class="drop-content">
+            <span
+              style="font-size: xx-large; border: 0.2rem dashed #c8c8c8; padding: 0.5rem 1rem; border-radius: 100%;">+</span>
+          </div>
+          <div class="preview-container"></div> <!-- Removed ID -->
+        </div>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="./main.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,57 @@
+# This is a Large Heading (H1)
+## This is a Medium Heading (H2)
+### This is a Small Heading (H3)
+This is *italicized* text.
+This is **bold** text.
+This is ***bold and italicized*** text.
+This is ~~strikethrough~~ text.
+Unordered List:
+* First item
+* Second item
+  * Sub-item (just indent it)
+
+Ordered List:
+1. First item
+2. Second item
+[Click here to visit Google](https://www.google.com)
+
+![Image Description](https://example.com/logo.png)
+> "The best way to predict the future is to invent it." - Alan Kay
+To install this, run the `npm install` command.
+
+```javascript
+function greet() {
+  console.log("Hello, World!");
+}
+### 7. Horizontal Rules
+To separate sections visually with a divider line, just type three dashes or asterisks on their own line.
+```text
+---
+- [x] Create the repository
+- [x] Write the basic README
+- [ ] Add advanced tables
+- [ ] Publish the project
+
+Here is a controversial statement.[^1] 
+Here is another point that needs clarification.[^note]
+
+[^1]: This is the reference for the first statement.
+[^note]: You can name footnotes whatever you want, as long as they match!
+
+<details>
+<summary>Click here to expand the secret menu!</summary>
+
+Surprise! You can put lists, code blocks, or images inside here.
+* Item 1
+* Item 2
+
+</details>
+
+\*This will show up with the asterisks visibly printed.\*
+Here is an inline equation: $E=mc^2$
+
+Here is a block equation:
+$$
+\frac{n!}{k!(n-k)!} = \binom{n}{k}
+$$
+
